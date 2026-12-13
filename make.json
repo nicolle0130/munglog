@@ -1,0 +1,152 @@
+{
+  "name": "MungLog comparison",
+  "flow": [
+    {
+      "id": 1,
+      "module": "gateway:CustomWebHook",
+      "version": 1,
+      "parameters": {
+        "hook": null,
+        "maxResults": 1
+      },
+      "mapper": {},
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "builtin:BasicRouter",
+      "version": 1,
+      "mapper": null,
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        }
+      },
+      "routes": [
+        {
+          "flow": [
+            {
+              "id": 3,
+              "module": "util:SetVariable2",
+              "version": 1,
+              "parameters": {},
+              "filter": {
+                "name": "일반",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{1.status}}",
+                      "o": "text:equal",
+                      "b": "normal"
+                    }
+                  ]
+                ]
+              },
+              "mapper": {
+                "name": "summary",
+                "scope": "roundtrip",
+                "value": "두부 · {{1.min}}분 · 일반"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 600,
+                  "y": -120
+                }
+              }
+            },
+            {
+              "id": 4,
+              "module": "gateway:WebhookRespond",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "status": "200",
+                "body": "{{3.summary}}",
+                "headers": [
+                  {
+                    "key": "Content-Type",
+                    "value": "text/plain; charset=utf-8"
+                  }
+                ]
+              },
+              "metadata": {
+                "designer": {
+                  "x": 900,
+                  "y": -120
+                }
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 5,
+              "module": "util:SetVariable2",
+              "version": 1,
+              "parameters": {},
+              "filter": {
+                "name": "관찰",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{1.status}}",
+                      "o": "text:notequal",
+                      "b": "normal"
+                    }
+                  ]
+                ]
+              },
+              "mapper": {
+                "name": "summary",
+                "scope": "roundtrip",
+                "value": "두부 · {{1.min}}분 · 관찰"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 600,
+                  "y": 120
+                }
+              }
+            },
+            {
+              "id": 6,
+              "module": "gateway:WebhookRespond",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "status": "200",
+                "body": "{{5.summary}}",
+                "headers": [
+                  {
+                    "key": "Content-Type",
+                    "value": "text/plain; charset=utf-8"
+                  }
+                ]
+              },
+              "metadata": {
+                "designer": {
+                  "x": 900,
+                  "y": 120
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "version": 1,
+    "scenario": {},
+    "designer": {
+      "orphans": []
+    }
+  }
+}

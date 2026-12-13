@@ -1,0 +1,182 @@
+{
+  "name": "MungLog comparison",
+  "nodes": [
+    {
+      "name": "Input",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "parameters": {
+        "path": "munglog-check",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "position": [
+        0,
+        0
+      ],
+      "id": "Input"
+    },
+    {
+      "name": "Check",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.query.status }}",
+              "rightValue": "normal",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        240,
+        0
+      ],
+      "id": "Check"
+    },
+    {
+      "name": "Normal",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "summary",
+              "type": "string",
+              "value": "=두부 · {{$json.query.min}}분 · 일반"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "position": [
+        480,
+        -120
+      ],
+      "id": "Normal"
+    },
+    {
+      "name": "NormalResult",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.summary }}",
+        "options": {}
+      },
+      "position": [
+        720,
+        -120
+      ],
+      "id": "NormalResult"
+    },
+    {
+      "name": "Review",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "summary",
+              "type": "string",
+              "value": "=두부 · {{$json.query.min}}분 · 관찰"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "position": [
+        480,
+        120
+      ],
+      "id": "Review"
+    },
+    {
+      "name": "ReviewResult",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.summary }}",
+        "options": {}
+      },
+      "position": [
+        720,
+        120
+      ],
+      "id": "ReviewResult"
+    }
+  ],
+  "connections": {
+    "Input": {
+      "main": [
+        [
+          {
+            "node": "Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check": {
+      "main": [
+        [
+          {
+            "node": "Normal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normal": {
+      "main": [
+        [
+          {
+            "node": "NormalResult",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Review": {
+      "main": [
+        [
+          {
+            "node": "ReviewResult",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

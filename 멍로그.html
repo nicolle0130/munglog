@@ -1,0 +1,33 @@
+<!doctype html><html lang="ko"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>멍로그 • 두부</title>
+<style>*{box-sizing:border-box}body{background:#f5f4ed;color:#193d37;font:15px/1.65 'Malgun Gothic',sans-serif;margin:auto;padding:4vw;max-width:1080px}header,nav,.stats{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1,h2,p{margin:6px 0 16px}small{color:#667871}article,form{background:white;padding:24px;border-radius:22px;margin:18px 0}button,input,select{font:inherit;padding:9px 13px;border:1px solid #d6e0db;border-radius:12px;background:white;color:inherit;max-width:100%}button{cursor:pointer;font-weight:bold}button:hover{background:#ebf7d9}button.primary,.stats{background:#134d42;color:white}.stats{padding:24px;border-radius:19px}.stats b{display:block;font-size:24px;color:#dcf399}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}input,select{width:100%;display:block}li{padding:12px 0;border-top:1px solid #eee;list-style:none}ul{padding:0}.alert{color:#9b4712}label{font-size:14px}#msg{color:#963911}@media print{form,button,small{display:none}.stats,.stats b{color:black}}</style>
+<header><h1>🐾 멍로그 <small>두부</small></h1><button onclick="print()">리포트 인쇄 / PDF</button></header>
+<small>가상 일지 · 이 브라우저에 저장 · 규칙 기반 요약 · 외부 전송 없음</small>
+<article><nav><button id=prev>← 지난주</button><strong id=period></strong><button id=next>다음 주 →</button></nav><h2>이번 주 산책과 돌봄</h2><div class=stats id=stats></div><p id=summary></p><button id=sample>예시 주간</button> <button id=current>오늘이 속한 주</button> <button id=exportBtn>주간 기록 CSV</button></article>
+<form id=log><h2>하루 기록하기</h2><section><label>날짜<input required type=date name=date></label><label>산책 횟수<input required type=number name=count min=0 max=50 step=1 value=0></label><label>총 시간(분)<input required type=number name=min min=0 max=1440 step=1 value=0></label><label>총 거리(km)<input required type=number name=km min=0 max=200 step=0.01 value=0></label><label>식사<select name=meal><option>완식<option>남김<option>미기록</select></label><label>배변<select name=poop><option>정상<option>무름<option>미기록</select></label><label>돌봄<input required name=care value="빗질"></label><label>특이사항<input name=note placeholder="없음"></label></section><p id=msg></p><button class=primary>일지 저장</button></form>
+<article><nav><h2>일일 요약</h2><button id=toggle>관찰 기록만 보기</button></nav><ul id=list></ul></article>
+<script src="core.js"></script><script>
+const $=id=>document.getElementById(id),today=new Date(Date.now()+32400000).toISOString().slice(0,10),key='munglog-v1'
+let all=JSON.parse(localStorage.getItem(key)||'null')||[{"date":"2026-11-30","count":1,"min":30,"km":1.8,"meal":"완식","poop":"정상","care":"놀이","note":"없음"},{"date":"2026-12-01","count":1,"min":40,"km":2.4,"meal":"완식","poop":"정상","care":"빗질","note":"오른쪽 앞발을 핥음"},{"date":"2026-12-02","count":0,"min":0,"km":0,"meal":"완식","poop":"정상","care":"놀이","note":"없음"},{"date":"2026-12-03","count":1,"min":25,"km":1.5,"meal":"완식","poop":"무름","care":"빗질","note":"없음"},{"date":"2026-12-04","count":2,"min":45,"km":2.7,"meal":"완식","poop":"정상","care":"놀이","note":"없음"},{"date":"2026-12-05","count":2,"min":60,"km":3.6,"meal":"완식","poop":"정상","care":"빗질","note":"오른쪽 앞발을 핥음"},{"date":"2026-12-06","count":1,"min":35,"km":2.1,"meal":"완식","poop":"정상","care":"놀이","note":"없음"}],start='2026-11-30',only=false
+$('log').elements.date.value=today
+function draw(){
+let r=report(all,start)
+$('period').textContent=start+' — '+shift(start,6)
+$('stats').innerHTML=['산책 횟수','총 시간','총 거리','회당 평균','관찰 기록'].map((s,i)=>'<div>'+s+'<b>'+[r.count+'회',r.min+'분',r.km+'km',r.count?r.avg+'분':'—',r.alerts.length+'일'][i]+'</b></div>').join('')
+$('summary').textContent='7일 중 '+r.rows.length+'일 기록 · 완식 '+r.meals+'일 · 정상 배변 '+r.normal+'일'+(r.repeated.length?' | 반복 메모 … '+r.repeated.join(', '):'')
+$('list').replaceChildren()
+for(let x of only?r.alerts:r.rows){let li=document.createElement('li');li.textContent=x.date+'  '+(flag(x)?'관찰':'일반')+'  ·  '+daily(x);if(flag(x))li.className='alert';$('list').append(li)}
+if(!$('list').children.length)$('list').textContent='해당 기록이 없습니다.'
+}
+$('log').onsubmit=e=>{e.preventDefault();let r=Object.fromEntries(new FormData(e.target));for(let k of ['count','min','km'])r[k]=+r[k]
+if((!r.count&&(r.min||r.km))||(r.count&&!r.min))return $('msg').textContent='산책 횟수와 시간을 확인하세요.'
+if(all.some(x=>x.date===r.date)&&!confirm('이 날짜의 기록을 교체할까요?'))return
+let updated=all.filter(x=>x.date!==r.date).concat(r)
+try{localStorage.setItem(key,JSON.stringify(updated))}catch{return $('msg').textContent='저장 공간을 확인하세요.'}
+all=updated;start=monday(r.date);$('msg').textContent=r.date+' 저장됨 · '+daily(r);draw()}
+$('prev').onclick=()=>{start=shift(start,-7);draw()}
+$('next').onclick=()=>{start=shift(start,7);draw()}
+$('sample').onclick=()=>{start='2026-11-30';draw()}
+$('current').onclick=()=>{start=monday(today);draw()}
+$('toggle').onclick=()=>{only=!only;$('toggle').textContent=only?'전체 보기':'관찰 기록만 보기';draw()}
+$('exportBtn').onclick=()=>{let a=document.createElement('a'),cols=Object.keys(all[0]);a.href=URL.createObjectURL(new Blob(['\uFEFF'+[cols,...report(all,start).rows.map(r=>cols.map(k=>r[k]))].map(row=>row.map(v=>'"'+String(v).replace(/^([=+@-])/,"'$1").replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv'}));a.download=start+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+draw()</script></html>
